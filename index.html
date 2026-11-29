@@ -1,0 +1,1335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- Required so YouTube allows inline playback inside the site -->
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>CineVault — Movie & TV Explorer</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --surface: #131a2a;
+      --surface-hover: #1b243a;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --gold: #fbbf24;
+      --green: #22c55e;
+      --red: #ef4444;
+      --border: rgba(255, 255, 255, 0.08);
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Navbar */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(11, 15, 25, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-container {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 0.9rem 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .brand {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .brand span { color: var(--accent); }
+
+    nav {
+      display: flex;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 0.45rem 0.9rem;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .nav-btn:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .nav-btn.active {
+      color: #0b0f19;
+      background: var(--accent);
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1;
+      max-width: 300px;
+      min-width: 200px;
+    }
+
+    .search-box input {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.55rem 2.2rem 0.55rem 1rem;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .search-box input:focus { border-color: var(--accent); }
+
+    .clear-search {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 1.1rem;
+      display: none;
+    }
+
+    /* Hero Banner */
+    .hero {
+      position: relative;
+      min-height: 460px;
+      display: flex;
+      align-items: flex-end;
+      background-size: cover;
+      background-position: center 20%;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        to top,
+        var(--bg) 5%,
+        rgba(11, 15, 25, 0.75) 50%,
+        rgba(11, 15, 25, 0.35) 100%
+      );
+    }
+
+    .hero-content {
+      position: relative;
+      max-width: 1360px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 3rem 1.5rem 2.5rem;
+    }
+
+    .hero-badge {
+      display: inline-block;
+      background: rgba(56, 189, 248, 0.2);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-bottom: 0.75rem;
+    }
+
+    .hero h1 {
+      font-size: clamp(1.8rem, 4vw, 3rem);
+      font-weight: 800;
+      margin-bottom: 0.6rem;
+      max-width: 750px;
+    }
+
+    .hero p {
+      color: #cbd5e1;
+      max-width: 620px;
+      margin-bottom: 1.4rem;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 0.8rem;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.65rem 1.3rem;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      cursor: pointer;
+      border: none;
+      transition: transform 0.15s, background 0.2s;
+    }
+
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: var(--accent); color: #0b0f19; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--text);
+      backdrop-filter: blur(6px);
+    }
+    .btn-secondary:hover { background: rgba(255, 255, 255, 0.2); }
+
+    /* Main Content */
+    main {
+      max-width: 1360px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 3rem;
+      flex: 1;
+    }
+
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .section-title { font-size: 1.4rem; font-weight: 700; }
+
+    .genres-bar {
+      display: flex;
+      gap: 0.5rem;
+      overflow-x: auto;
+      padding-bottom: 0.75rem;
+      margin-bottom: 1.25rem;
+      scrollbar-width: thin;
+    }
+
+    .genre-pill {
+      white-space: nowrap;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 0.35rem 0.85rem;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .genre-pill:hover,
+    .genre-pill.active {
+      background: var(--accent);
+      color: #0b0f19;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Grid & Cards */
+    .media-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+      gap: 1.4rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .card:hover {
+      transform: translateY(-6px);
+      border-color: rgba(56, 189, 248, 0.45);
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    .poster-wrap {
+      position: relative;
+      aspect-ratio: 2 / 3;
+      background: #1e293b;
+      overflow: hidden;
+    }
+
+    .poster-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.3s ease;
+    }
+
+    .card:hover .poster-wrap img { transform: scale(1.04); }
+
+    .rating-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(11, 15, 25, 0.85);
+      backdrop-filter: blur(4px);
+      padding: 0.2rem 0.5rem;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      border: 1px solid var(--border);
+    }
+
+    .rating-high { color: var(--green); }
+    .rating-mid { color: var(--gold); }
+    .rating-low { color: var(--red); }
+
+    .bookmark-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: rgba(11, 15, 25, 0.8);
+      color: var(--text);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-size: 0.95rem;
+      transition: background 0.2s;
+    }
+
+    .bookmark-btn:hover { background: var(--accent); color: #0b0f19; }
+    .bookmark-btn.saved { background: var(--gold); color: #0b0f19; }
+
+    /* Quick Play Trailer button on poster */
+    .card-trailer-btn {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      background: rgba(11, 15, 25, 0.88);
+      color: var(--text);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      padding: 0.3rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      transition: all 0.2s;
+    }
+
+    .card-trailer-btn:hover {
+      background: var(--accent);
+      color: #0b0f19;
+    }
+
+    .card-body {
+      padding: 0.85rem;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 0.35rem;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .card-meta {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .load-more-wrap { text-align: center; margin-top: 2.5rem; }
+
+    .status-msg {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: var(--text-muted);
+      font-size: 1.05rem;
+    }
+
+    /* Details Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(0, 0, 0, 0.82);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      overflow-y: auto;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      max-width: 920px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      position: relative;
+      box-shadow: 0 25px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-close {
+      position: sticky;
+      top: 12px;
+      float: right;
+      margin: 12px 12px 0 0;
+      z-index: 10;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(11, 15, 25, 0.85);
+      color: var(--text);
+      font-size: 1.25rem;
+      cursor: pointer;
+    }
+
+    .modal-close:hover { background: var(--red); }
+
+    .modal-banner {
+      height: 260px;
+      background-size: cover;
+      background-position: center;
+      position: relative;
+    }
+
+    .modal-banner::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, var(--surface) 5%, transparent 100%);
+    }
+
+    .modal-body {
+      padding: 0 1.8rem 2rem;
+      margin-top: -80px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .modal-top {
+      display: flex;
+      gap: 1.5rem;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      margin-bottom: 1.5rem;
+    }
+
+    .modal-poster {
+      width: 150px;
+      border-radius: 10px;
+      border: 2px solid var(--border);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+    }
+
+    .modal-info { flex: 1; min-width: 240px; }
+    .modal-info h2 { font-size: 1.75rem; margin-bottom: 0.3rem; }
+
+    .tagline {
+      color: var(--accent);
+      font-style: italic;
+      font-size: 0.92rem;
+      margin-bottom: 0.7rem;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-bottom: 0.8rem;
+    }
+
+    .chip {
+      background: rgba(255, 255, 255, 0.08);
+      padding: 0.25rem 0.65rem;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      color: #cbd5e1;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 0.7rem;
+      flex-wrap: wrap;
+    }
+
+    .modal-section { margin-top: 1.5rem; }
+    .modal-section h3 { font-size: 1.05rem; margin-bottom: 0.65rem; color: var(--text); }
+
+    .cast-row {
+      display: flex;
+      gap: 0.85rem;
+      overflow-x: auto;
+      padding-bottom: 0.5rem;
+    }
+
+    .cast-card { min-width: 105px; max-width: 105px; text-align: center; }
+
+    .cast-card img {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: #1e293b;
+      margin-bottom: 0.4rem;
+    }
+
+    .cast-name { font-size: 0.8rem; font-weight: 600; }
+    .cast-role { font-size: 0.73rem; color: var(--text-muted); }
+
+    /* Dedicated Cinema Trailer Modal (stacks above Details Modal) */
+    .trailer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(5, 8, 15, 0.92);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .trailer-backdrop.open { display: flex; }
+
+    .trailer-dialog {
+      width: 100%;
+      max-width: 980px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8);
+    }
+
+    .trailer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.9rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .trailer-header h3 {
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .trailer-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text);
+      font-size: 1.2rem;
+      cursor: pointer;
+    }
+
+    .trailer-close:hover { background: var(--red); }
+
+    .trailer-box {
+      position: relative;
+      padding-bottom: 56.25%;
+      height: 0;
+      background: #000;
+    }
+
+    .trailer-box iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+
+    .trailer-tabs {
+      display: flex;
+      gap: 0.5rem;
+      padding: 0.85rem 1.25rem;
+      overflow-x: auto;
+      border-top: 1px solid var(--border);
+      background: #0b1120;
+    }
+
+    .trailer-tab {
+      white-space: nowrap;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 0.35rem 0.8rem;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .trailer-tab.active {
+      background: var(--accent);
+      color: #0b0f19;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    .file-warning {
+      background: rgba(251, 191, 36, 0.12);
+      border-bottom: 1px solid rgba(251, 191, 36, 0.3);
+      color: #fde68a;
+      font-size: 0.82rem;
+      padding: 0.65rem 1.25rem;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 1.5rem;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+
+    footer a { color: var(--accent); text-decoration: none; }
+
+    @media (max-width: 640px) {
+      .media-grid {
+        grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+        gap: 1rem;
+      }
+      .modal-body { padding: 0 1.1rem 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="nav-container">
+      <div class="brand" id="brandLogo">Cine<span>Vault</span></div>
+
+      <nav id="navMenu">
+        <button class="nav-btn active" data-view="trending">Trending</button>
+        <button class="nav-btn" data-view="movies">Movies</button>
+        <button class="nav-btn" data-view="tv">TV Shows</button>
+        <button class="nav-btn" data-view="top_rated">Top Rated</button>
+        <button class="nav-btn" data-view="watchlist">Watchlist</button>
+      </nav>
+
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="Search movies & TV..." autocomplete="off" />
+        <button class="clear-search" id="clearSearch" title="Clear search">&times;</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero" id="heroSection" style="display: none;">
+    <div class="hero-content">
+      <span class="hero-badge">#1 Trending This Week</span>
+      <h1 id="heroTitle"></h1>
+      <p id="heroOverview"></p>
+      <div class="hero-actions">
+        <button class="btn btn-primary" id="heroTrailerBtn">▶ Watch Trailer</button>
+        <button class="btn btn-secondary" id="heroDetailsBtn">View Details</button>
+        <button class="btn btn-secondary" id="heroWatchlistBtn">+ Watchlist</button>
+      </div>
+    </div>
+  </section>
+
+  <main>
+    <div class="section-header">
+      <h2 class="section-title" id="sectionTitle">Trending This Week</h2>
+    </div>
+
+    <div class="genres-bar" id="genresBar" style="display: none;"></div>
+    <div class="media-grid" id="mediaGrid"></div>
+    <div class="status-msg" id="statusMsg" style="display: none;"></div>
+
+    <div class="load-more-wrap" id="loadMoreWrap" style="display: none;">
+      <button class="btn btn-secondary" id="loadMoreBtn">Load More</button>
+    </div>
+  </main>
+
+  <!-- Details Modal -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal" id="modalContent"></div>
+  </div>
+
+  <!-- Dedicated In-Site Cinema Trailer Modal -->
+  <div class="trailer-backdrop" id="trailerBackdrop">
+    <div class="trailer-dialog" id="trailerDialog"></div>
+  </div>
+
+  <footer>
+    Built with the <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB API</a>.
+    This product uses the TMDB API but is not endorsed or certified by TMDB.
+  </footer>
+
+  <script>
+    const API_KEY = "ed95331699fe83b484d1b80467cca9bd";
+    const BASE_URL = "https://api.themoviedb.org/3";
+    const IMG_W500 = "https://image.tmdb.org/t/p/w500";
+    const IMG_ORIG = "https://image.tmdb.org/t/p/original";
+    const FALLBACK_POSTER = "https://via.placeholder.com/500x750/1e293b/94a3b8?text=No+Poster";
+    const FALLBACK_AVATAR = "https://via.placeholder.com/185x185/1e293b/94a3b8?text=No+Photo";
+
+    const state = {
+      view: "trending",
+      page: 1,
+      totalPages: 1,
+      query: "",
+      selectedGenre: null,
+      movieGenres: [],
+      tvGenres: [],
+      watchlist: JSON.parse(localStorage.getItem("cinevault_watchlist") || "[]"),
+      heroItem: null
+    };
+
+    const mediaGrid = document.getElementById("mediaGrid");
+    const statusMsg = document.getElementById("statusMsg");
+    const sectionTitle = document.getElementById("sectionTitle");
+    const genresBar = document.getElementById("genresBar");
+    const heroSection = document.getElementById("heroSection");
+    const loadMoreWrap = document.getElementById("loadMoreWrap");
+    const loadMoreBtn = document.getElementById("loadMoreBtn");
+    const searchInput = document.getElementById("searchInput");
+    const clearSearch = document.getElementById("clearSearch");
+    const modalBackdrop = document.getElementById("modalBackdrop");
+    const modalContent = document.getElementById("modalContent");
+    const trailerBackdrop = document.getElementById("trailerBackdrop");
+    const trailerDialog = document.getElementById("trailerDialog");
+
+    function escapeHtml(str = "") {
+      return String(str).replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    async function fetchTMDB(endpoint, params = {}) {
+      const url = new URL(`${BASE_URL}${endpoint}`);
+      url.searchParams.set("api_key", API_KEY);
+      url.searchParams.set("language", "en-US");
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== null && v !== undefined && v !== "") {
+          url.searchParams.set(k, v);
+        }
+      });
+
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`TMDB API Error (${res.status})`);
+      return res.json();
+    }
+
+    function isSaved(id, mediaType) {
+      return state.watchlist.some((item) => item.id === id && item.media_type === mediaType);
+    }
+
+    function toggleWatchlist(item) {
+      const mediaType = item.media_type || (state.view === "tv" ? "tv" : "movie");
+      const normalized = {
+        id: item.id,
+        media_type: mediaType,
+        title: item.title || item.name,
+        poster_path: item.poster_path,
+        vote_average: item.vote_average,
+        release_date: item.release_date || item.first_air_date
+      };
+
+      if (isSaved(normalized.id, normalized.media_type)) {
+        state.watchlist = state.watchlist.filter(
+          (w) => !(w.id === normalized.id && w.media_type === normalized.media_type)
+        );
+      } else {
+        state.watchlist.unshift(normalized);
+      }
+
+      localStorage.setItem("cinevault_watchlist", JSON.stringify(state.watchlist));
+      if (state.view === "watchlist") renderWatchlist();
+      if (state.heroItem && state.heroItem.id === normalized.id) updateHeroWatchlistBtn();
+    }
+
+    async function loadGenres() {
+      try {
+        const [movieRes, tvRes] = await Promise.all([
+          fetchTMDB("/genre/movie/list"),
+          fetchTMDB("/genre/tv/list")
+        ]);
+        state.movieGenres = movieRes.genres || [];
+        state.tvGenres = tvRes.genres || [];
+      } catch (err) {
+        console.error("Failed to load genres:", err);
+      }
+    }
+
+    function renderGenresBar(type) {
+      const genres = type === "tv" ? state.tvGenres : state.movieGenres;
+      if (!genres.length) {
+        genresBar.style.display = "none";
+        return;
+      }
+
+      genresBar.style.display = "flex";
+      genresBar.innerHTML = `
+        <button class="genre-pill ${!state.selectedGenre ? "active" : ""}" data-genre="">All</button>
+        ${genres.map((g) => `
+          <button class="genre-pill ${state.selectedGenre == g.id ? "active" : ""}" data-genre="${g.id}">
+            ${escapeHtml(g.name)}
+          </button>
+        `).join("")}
+      `;
+
+      genresBar.querySelectorAll(".genre-pill").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.selectedGenre = btn.dataset.genre || null;
+          state.page = 1;
+          loadView(false);
+        });
+      });
+    }
+
+    async function loadView(append = false) {
+      if (!append) {
+        mediaGrid.innerHTML = "";
+        statusMsg.style.display = "block";
+        statusMsg.textContent = "Loading...";
+        loadMoreWrap.style.display = "none";
+      }
+
+      try {
+        if (state.view === "watchlist") {
+          heroSection.style.display = "none";
+          genresBar.style.display = "none";
+          renderWatchlist();
+          return;
+        }
+
+        let data;
+        let defaultMediaType = "movie";
+
+        if (state.query) {
+          heroSection.style.display = "none";
+          genresBar.style.display = "none";
+          sectionTitle.textContent = `Search Results for "${state.query}"`;
+          data = await fetchTMDB("/search/multi", { query: state.query, page: state.page });
+          data.results = (data.results || []).filter(
+            (item) => item.media_type === "movie" || item.media_type === "tv"
+          );
+        } else if (state.view === "trending") {
+          genresBar.style.display = "none";
+          sectionTitle.textContent = "Trending This Week";
+          data = await fetchTMDB("/trending/all/week", { page: state.page });
+          data.results = (data.results || []).filter(
+            (item) => item.media_type === "movie" || item.media_type === "tv"
+          );
+          if (!append && data.results.length) setupHero(data.results[0]);
+        } else if (state.view === "movies") {
+          heroSection.style.display = "none";
+          sectionTitle.textContent = "Popular Movies";
+          renderGenresBar("movie");
+          data = await fetchTMDB("/discover/movie", {
+            page: state.page,
+            sort_by: "popularity.desc",
+            with_genres: state.selectedGenre
+          });
+        } else if (state.view === "tv") {
+          heroSection.style.display = "none";
+          defaultMediaType = "tv";
+          sectionTitle.textContent = "Popular TV Shows";
+          renderGenresBar("tv");
+          data = await fetchTMDB("/discover/tv", {
+            page: state.page,
+            sort_by: "popularity.desc",
+            with_genres: state.selectedGenre
+          });
+        } else if (state.view === "top_rated") {
+          heroSection.style.display = "none";
+          genresBar.style.display = "none";
+          sectionTitle.textContent = "Top Rated Movies";
+          data = await fetchTMDB("/movie/top_rated", { page: state.page });
+        }
+
+        statusMsg.style.display = "none";
+        state.totalPages = data.total_pages || 1;
+
+        if (!data.results.length && !append) {
+          statusMsg.style.display = "block";
+          statusMsg.textContent = "No results found.";
+          return;
+        }
+
+        renderCards(data.results, defaultMediaType, append);
+        loadMoreWrap.style.display = state.page < state.totalPages ? "block" : "none";
+      } catch (err) {
+        statusMsg.style.display = "block";
+        statusMsg.textContent = `Could not load content: ${err.message}`;
+      }
+    }
+
+    function setupHero(item) {
+      state.heroItem = item;
+      const title = item.title || item.name;
+      const mediaType = item.media_type || "movie";
+      const backdrop = item.backdrop_path ? `${IMG_ORIG}${item.backdrop_path}` : "";
+      heroSection.style.backgroundImage = backdrop ? `url(${backdrop})` : "none";
+      document.getElementById("heroTitle").textContent = title;
+      document.getElementById("heroOverview").textContent = item.overview || "No overview available.";
+      heroSection.style.display = "flex";
+
+      document.getElementById("heroTrailerBtn").onclick = () => {
+        openTrailerPlayer(item.id, mediaType, title);
+      };
+      document.getElementById("heroDetailsBtn").onclick = () => {
+        openModal(item.id, mediaType);
+      };
+      document.getElementById("heroWatchlistBtn").onclick = () => {
+        toggleWatchlist(item);
+      };
+      updateHeroWatchlistBtn();
+    }
+
+    function updateHeroWatchlistBtn() {
+      const btn = document.getElementById("heroWatchlistBtn");
+      const item = state.heroItem;
+      if (!item) return;
+      const saved = isSaved(item.id, item.media_type || "movie");
+      btn.textContent = saved ? "✓ In Watchlist" : "+ Watchlist";
+    }
+
+    function renderWatchlist() {
+      mediaGrid.innerHTML = "";
+      loadMoreWrap.style.display = "none";
+      sectionTitle.textContent = `My Watchlist (${state.watchlist.length})`;
+
+      if (!state.watchlist.length) {
+        statusMsg.style.display = "block";
+        statusMsg.textContent = "Your watchlist is empty. Bookmark movies or shows to save them here.";
+        return;
+      }
+
+      statusMsg.style.display = "none";
+      renderCards(state.watchlist, "movie", false);
+    }
+
+    function renderCards(items, defaultMediaType, append) {
+      if (!append) mediaGrid.innerHTML = "";
+      const fragment = document.createDocumentFragment();
+
+      items.forEach((item) => {
+        const mediaType = item.media_type || defaultMediaType;
+        const title = item.title || item.name || "Untitled";
+        const date = item.release_date || item.first_air_date || "";
+        const year = date ? date.slice(0, 4) : "N/A";
+        const rating = item.vote_average ? item.vote_average.toFixed(1) : "NR";
+        const ratingClass =
+          item.vote_average >= 7 ? "rating-high" :
+          item.vote_average >= 5 ? "rating-mid" : "rating-low";
+        const poster = item.poster_path ? `${IMG_W500}${item.poster_path}` : FALLBACK_POSTER;
+        const saved = isSaved(item.id, mediaType);
+
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <div class="poster-wrap">
+            <img src="${poster}" alt="${escapeHtml(title)}" loading="lazy" />
+            <span class="rating-badge ${ratingClass}">★ ${rating}</span>
+            <button class="bookmark-btn ${saved ? "saved" : ""}" title="Toggle Watchlist">
+              ${saved ? "★" : "☆"}
+            </button>
+            <button class="card-trailer-btn" title="Watch Trailer Inside Site">▶ Trailer</button>
+          </div>
+          <div class="card-body">
+            <div class="card-title">${escapeHtml(title)}</div>
+            <div class="card-meta">
+              <span>${year}</span>
+              <span>${mediaType === "tv" ? "TV Show" : "Movie"}</span>
+            </div>
+          </div>
+        `;
+
+        const bookmarkBtn = card.querySelector(".bookmark-btn");
+        bookmarkBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          toggleWatchlist({ ...item, media_type: mediaType });
+          const nowSaved = isSaved(item.id, mediaType);
+          bookmarkBtn.classList.toggle("saved", nowSaved);
+          bookmarkBtn.textContent = nowSaved ? "★" : "☆";
+        });
+
+        card.querySelector(".card-trailer-btn").addEventListener("click", (e) => {
+          e.stopPropagation();
+          openTrailerPlayer(item.id, mediaType, title);
+        });
+
+        card.addEventListener("click", () => openModal(item.id, mediaType));
+        fragment.appendChild(card);
+      });
+
+      mediaGrid.appendChild(fragment);
+    }
+
+    // Build embed URL with proper site support
+    function getEmbedUrl(video) {
+      if (video.site === "Vimeo") {
+        return `https://player.vimeo.com/video/${encodeURIComponent(video.key)}?autoplay=1`;
+      }
+      return `https://www.youtube.com/embed/${encodeURIComponent(video.key)}?autoplay=1&rel=0&modestbranding=1&playsinline=1`;
+    }
+
+    // Dedicated In-Site Trailer Modal
+    async function openTrailerPlayer(id, mediaType, title, preloadedVideos = null) {
+      trailerBackdrop.classList.add("open");
+      document.body.style.overflow = "hidden";
+      trailerDialog.innerHTML = `
+        <div class="trailer-header">
+          <h3>${escapeHtml(title)} — Trailer</h3>
+          <button class="trailer-close" id="trailerCloseBtn">&times;</button>
+        </div>
+        <div class="status-msg">Loading trailer...</div>
+      `;
+      document.getElementById("trailerCloseBtn").onclick = closeTrailer;
+
+      try {
+        let videos = preloadedVideos;
+        if (!videos) {
+          const res = await fetchTMDB(`/${mediaType}/${id}/videos`);
+          videos = res.results || [];
+        }
+
+        const playable = videos.filter((v) => v.site === "YouTube" || v.site === "Vimeo");
+        // Prioritize Official Trailers > Trailers > Teasers > Other clips
+        playable.sort((a, b) => {
+          const score = (v) =>
+            (v.type === "Trailer" ? 10 : v.type === "Teaser" ? 5 : 1) +
+            (v.official ? 5 : 0);
+          return score(b) - score(a);
+        });
+
+        if (!playable.length) {
+          trailerDialog.innerHTML = `
+            <div class="trailer-header">
+              <h3>${escapeHtml(title)}</h3>
+              <button class="trailer-close" id="trailerCloseBtn">&times;</button>
+            </div>
+            <div class="status-msg">No playable trailer found on TMDB for this title.</div>
+          `;
+          document.getElementById("trailerCloseBtn").onclick = closeTrailer;
+          return;
+        }
+
+        const isFileProtocol = window.location.protocol === "file:";
+
+        trailerDialog.innerHTML = `
+          <div class="trailer-header">
+            <h3>${escapeHtml(title)} — <span id="activeVideoName">${escapeHtml(playable[0].name)}</span></h3>
+            <button class="trailer-close" id="trailerCloseBtn">&times;</button>
+          </div>
+          ${isFileProtocol ? `
+            <div class="file-warning">
+              Note: Opened via <code>file://</code>. YouTube blocks embedded playback without an HTTP Referer. Run via a local server (e.g. VS Code Live Server or <code>python -m http.server</code>) to play inline.
+            </div>
+          ` : ""}
+          <div class="trailer-box">
+            <iframe
+              id="cinemaIframe"
+              src="${getEmbedUrl(playable[0])}"
+              referrerpolicy="strict-origin-when-cross-origin"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+              allowfullscreen>
+            </iframe>
+          </div>
+          ${playable.length > 1 ? `
+            <div class="trailer-tabs" id="trailerTabs">
+              ${playable.slice(0, 8).map((v, idx) => `
+                <button class="trailer-tab ${idx === 0 ? "active" : ""}" data-idx="${idx}">
+                  ${escapeHtml(v.type)}: ${escapeHtml(v.name)}
+                </button>
+              `).join("")}
+            </div>
+          ` : ""}
+        `;
+
+        document.getElementById("trailerCloseBtn").onclick = closeTrailer;
+
+        const tabs = document.getElementById("trailerTabs");
+        if (tabs) {
+          tabs.querySelectorAll(".trailer-tab").forEach((tab) => {
+            tab.addEventListener("click", () => {
+              const video = playable[Number(tab.dataset.idx)];
+              tabs.querySelectorAll(".trailer-tab").forEach((t) => t.classList.remove("active"));
+              tab.classList.add("active");
+              document.getElementById("cinemaIframe").src = getEmbedUrl(video);
+              document.getElementById("activeVideoName").textContent = video.name;
+            });
+          });
+        }
+      } catch (err) {
+        trailerDialog.innerHTML = `
+          <div class="trailer-header">
+            <h3>Trailer Error</h3>
+            <button class="trailer-close" id="trailerCloseBtn">&times;</button>
+          </div>
+          <div class="status-msg">Could not load trailer: ${escapeHtml(err.message)}</div>
+        `;
+        document.getElementById("trailerCloseBtn").onclick = closeTrailer;
+      }
+    }
+
+    function closeTrailer() {
+      trailerBackdrop.classList.remove("open");
+      trailerDialog.innerHTML = "";
+      if (!modalBackdrop.classList.contains("open")) {
+        document.body.style.overflow = "";
+      }
+    }
+
+    // Details Modal
+    async function openModal(id, mediaType) {
+      modalBackdrop.classList.add("open");
+      document.body.style.overflow = "hidden";
+      modalContent.innerHTML = `<div class="status-msg">Loading details...</div>`;
+
+      try {
+        const details = await fetchTMDB(`/${mediaType}/${id}`, {
+          append_to_response: "videos,credits,similar"
+        });
+
+        const title = details.title || details.name;
+        const date = details.release_date || details.first_air_date || "N/A";
+        const runtime = details.runtime
+          ? `${details.runtime} min`
+          : details.episode_run_time?.length
+          ? `${details.episode_run_time[0]} min/ep`
+          : "";
+        const rating = details.vote_average ? details.vote_average.toFixed(1) : "NR";
+        const poster = details.poster_path ? `${IMG_W500}${details.poster_path}` : FALLBACK_POSTER;
+        const backdrop = details.backdrop_path ? `${IMG_ORIG}${details.backdrop_path}` : "";
+        const genres = (details.genres || []).map((g) => `<span class="chip">${escapeHtml(g.name)}</span>`).join("");
+
+        const videos = details.videos?.results || [];
+        const playableVideos = videos.filter((v) => v.site === "YouTube" || v.site === "Vimeo");
+        const mainTrailer = playableVideos.find((v) => v.type === "Trailer") || playableVideos[0];
+
+        const cast = (details.credits?.cast || []).slice(0, 12);
+        const saved = isSaved(details.id, mediaType);
+
+        modalContent.innerHTML = `
+          <button class="modal-close" id="modalCloseBtn">&times;</button>
+          <div class="modal-banner" style="background-image: ${backdrop ? `url(${backdrop})` : "linear-gradient(135deg, #1e293b, #0f172a)"}"></div>
+          <div class="modal-body">
+            <div class="modal-top">
+              <img class="modal-poster" src="${poster}" alt="${escapeHtml(title)}" />
+              <div class="modal-info">
+                <h2>${escapeHtml(title)}</h2>
+                ${details.tagline ? `<div class="tagline">"${escapeHtml(details.tagline)}"</div>` : ""}
+                <div class="chips">
+                  <span class="chip">★ ${rating}</span>
+                  <span class="chip">${date}</span>
+                  ${runtime ? `<span class="chip">${runtime}</span>` : ""}
+                  ${genres}
+                </div>
+                <div class="modal-actions">
+                  ${playableVideos.length ? `<button class="btn btn-primary" id="modalPlayTrailerBtn">▶ Watch Trailer</button>` : ""}
+                  <button class="btn ${saved ? "btn-secondary" : "btn-secondary"}" id="modalWatchlistBtn">
+                    ${saved ? "✓ In Watchlist" : "+ Add to Watchlist"}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="modal-section">
+              <h3>Overview</h3>
+              <p style="color:#cbd5e1;">${escapeHtml(details.overview || "No overview available.")}</p>
+            </div>
+
+            ${mainTrailer ? `
+              <div class="modal-section">
+                <h3>Trailer</h3>
+                <div class="trailer-box" style="border-radius:10px; overflow:hidden;">
+                  <iframe
+                    src="${getEmbedUrl(mainTrailer).replace("autoplay=1", "autoplay=0")}"
+                    referrerpolicy="strict-origin-when-cross-origin"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                    allowfullscreen>
+                  </iframe>
+                </div>
+              </div>
+            ` : ""}
+
+            ${cast.length ? `
+              <div class="modal-section">
+                <h3>Top Cast</h3>
+                <div class="cast-row">
+                  ${cast.map((person) => `
+                    <div class="cast-card">
+                      <img src="${person.profile_path ? `${IMG_W500}${person.profile_path}` : FALLBACK_AVATAR}" alt="${escapeHtml(person.name)}" loading="lazy" />
+                      <div class="cast-name">${escapeHtml(person.name)}</div>
+                      <div class="cast-role">${escapeHtml(person.character || "")}</div>
+                    </div>
+                  `).join("")}
+                </div>
+              </div>
+            ` : ""}
+          </div>
+        `;
+
+        document.getElementById("modalCloseBtn").addEventListener("click", closeModal);
+
+        const playBtn = document.getElementById("modalPlayTrailerBtn");
+        if (playBtn) {
+          playBtn.addEventListener("click", () => {
+            openTrailerPlayer(details.id, mediaType, title, playableVideos);
+          });
+        }
+
+        document.getElementById("modalWatchlistBtn").addEventListener("click", () => {
+          toggleWatchlist({ ...details, media_type: mediaType });
+          const nowSaved = isSaved(details.id, mediaType);
+          document.getElementById("modalWatchlistBtn").textContent =
+            nowSaved ? "✓ In Watchlist" : "+ Add to Watchlist";
+          if (state.view !== "watchlist") loadView(false);
+        });
+      } catch (err) {
+        modalContent.innerHTML = `
+          <button class="modal-close" id="modalCloseBtn">&times;</button>
+          <div class="status-msg">Failed to load details: ${escapeHtml(err.message)}</div>
+        `;
+        document.getElementById("modalCloseBtn").addEventListener("click", closeModal);
+      }
+    }
+
+    function closeModal() {
+      modalBackdrop.classList.remove("open");
+      modalContent.innerHTML = "";
+      if (!trailerBackdrop.classList.contains("open")) {
+        document.body.style.overflow = "";
+      }
+    }
+
+    // Event Listeners
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.view = btn.dataset.view;
+        state.page = 1;
+        state.selectedGenre = null;
+        state.query = "";
+        searchInput.value = "";
+        clearSearch.style.display = "none";
+        loadView(false);
+      });
+    });
+
+    document.getElementById("brandLogo").addEventListener("click", () => {
+      document.querySelector('.nav-btn[data-view="trending"]').click();
+    });
+
+    loadMoreBtn.addEventListener("click", () => {
+      state.page += 1;
+      loadView(true);
+    });
+
+    let searchTimeout;
+    searchInput.addEventListener("input", (e) => {
+      const val = e.target.value.trim();
+      clearSearch.style.display = val ? "block" : "none";
+      clearTimeout(searchTimeout);
+      searchTimeout = setTimeout(() => {
+        state.query = val;
+        state.page = 1;
+        loadView(false);
+      }, 400);
+    });
+
+    clearSearch.addEventListener("click", () => {
+      searchInput.value = "";
+      clearSearch.style.display = "none";
+      state.query = "";
+      state.page = 1;
+      loadView(false);
+    });
+
+    modalBackdrop.addEventListener("click", (e) => {
+      if (e.target === modalBackdrop) closeModal();
+    });
+
+    trailerBackdrop.addEventListener("click", (e) => {
+      if (e.target === trailerBackdrop) closeTrailer();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        if (trailerBackdrop.classList.contains("open")) closeTrailer();
+        else if (modalBackdrop.classList.contains("open")) closeModal();
+      }
+    });
+
+    (async function init() {
+      await loadGenres();
+      await loadView(false);
+    })();
+  </script>
+</body>
+</html>
