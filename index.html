@@ -1,8 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script id="aclib" type="text/javascript" src="//acscdn.com/script/aclib.js"></script>
-
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
@@ -309,7 +307,7 @@
     const FALLBACK_POSTER = "https://via.placeholder.com/500x750/1c1c1c/b3b3b3?text=No+Poster";
     const FALLBACK_AVATAR = "https://via.placeholder.com/300x450/1c1c1c/b3b3b3?text=No+Photo";
 
-    const AD_TAG_URL = "https://pubads.g.doubleclick.net/gampad/ads?iu=/21775744923/external/single_ad_samples&sz=640x480&cust_params=sample_ct%3Dlinear&ciu_szs=300x250%2C728x90&gdfp_req=1&output=vast&unviewed_position_start=1&env=vp&impl=s&correlator=";
+    const AD_TAG_URL = "https://youradexchange.com/video/select.php?r=12578902";
     const AD_CONTENT_SRC = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4";
 
     const POPULAR_COUNTRY_CODES = ["US","KR","JP","GB","PH","IN","FR","ES","DE","CN","CA","AU","TH","MX","IT"];
@@ -371,7 +369,7 @@
     }
 
     /* ============================================================
-       PRE-ROLL AD GATE (Fresh player + synchronous IMA init)
+       IN-STREAM PRE-ROLL AD GATE
        ============================================================ */
     let adPlayer = null;
     let adGateTimeout = null;
@@ -404,7 +402,6 @@
       clearAdStatus();
       disposeAdPlayer();
 
-      // Open backdrop first so the 16:9 container has real pixel dimensions for IMA
       adGateBackdrop.classList.add("open");
       document.body.style.overflow = "hidden";
 
@@ -426,10 +423,9 @@
         return;
       }
 
-      const videoId = "ad-video-" + Date.now();
       adGateBody.innerHTML = `
         <video
-          id="${videoId}"
+          id="my-video"
           class="video-js vjs-default-skin vjs-big-play-centered"
           controls
           preload="auto"
@@ -438,7 +434,7 @@
         ></video>`;
 
       try {
-        adPlayer = videojs(videoId, {
+        adPlayer = videojs("my-video", {
           controls: true,
           autoplay: false,
           muted: true,
@@ -461,11 +457,10 @@
 
       let adStarted = false;
 
-      // Initialize IMA synchronously in the same tick as videojs() for contrib-ads
       try {
         adPlayer.ima({
-          id: videoId,
-          adTagUrl: AD_TAG_URL + Date.now(),
+          id: "my-video",
+          adTagUrl: AD_TAG_URL,
           adLabel: "Advertisement",
           autoPlayAdBreaks: true,
           showControlsForJSAds: true,
@@ -506,7 +501,6 @@
         finishAdGate("player-error");
       });
       adPlayer.on("playing", () => {
-        // Don't play fallback MP4 if no ad filled
         if (adPlayer && adPlayer.ads && !adPlayer.ads.isInAdMode()) {
           finishAdGate("no-ad-content-started");
         }
@@ -536,7 +530,6 @@
         }
       });
 
-      // Safety net (10s if ad hasn't started)
       if (adGateTimeout) clearTimeout(adGateTimeout);
       adGateTimeout = setTimeout(() => {
         if (!adStarted) finishAdGate("timeout");
@@ -1424,10 +1417,5 @@
       setupInfiniteScroll();
     })();
   </script>
-  <script type="text/javascript">
-    aclib.runInterstitial({
-        zoneId: '12579554',
-    });
-</script>
 </body>
 </html>
