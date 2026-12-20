@@ -7,6 +7,8 @@
   <title>CineVault — Movie & TV Explorer</title>
 
   <link href="https://vjs.zencdn.net/8.10.0/video-js.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/videojs-contrib-ads@7/dist/videojs.ads.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/videojs-ima@2/dist/videojs.ima.css" rel="stylesheet" />
   <style>
     :root {
       --bg: #141414; --surface: #1c1c1c; --surface-hover: #2a2a2a;
@@ -185,8 +187,9 @@
     @keyframes adpulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
     .ad-gate-close { width: 34px; height: 34px; border-radius: 50%; border: none; background: rgba(255,255,255,0.1); color: var(--text); font-size: 1.15rem; cursor: pointer; }
     .ad-gate-close:hover { background: var(--accent); color: #fff; }
-    .ad-gate-body { position: relative; background: #000; aspect-ratio: 16/9; width: 100%; }
+    .ad-gate-body { position: relative; background: #000; aspect-ratio: 16/9; width: 100%; overflow: hidden; }
     .ad-gate-body .video-js { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; }
+    .ad-gate-body .ima-ad-container { z-index: 2; }
     .ad-gate-note { padding: 0.65rem 1rem; font-size: 0.8rem; color: var(--text-muted); background: #111; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
     .ad-gate-note a { color: var(--accent); text-decoration: none; font-weight: 600; }
     .ad-gate-note a:hover { text-decoration: underline; }
@@ -277,16 +280,7 @@
         </div>
         <button class="ad-gate-close" id="adGateCloseBtn" title="Skip ad">&times;</button>
       </div>
-      <div class="ad-gate-body">
-        <video
-          id="my-video"
-          class="video-js vjs-default-skin"
-          controls
-          preload="auto"
-          playsinline
-          muted
-        ></video>
-      </div>
+      <div class="ad-gate-body" id="adGateBody"></div>
       <div class="ad-gate-status" id="adGateStatus"></div>
       <div class="ad-gate-note">
         <span class="ad-gate-skip-hint">Your content will open automatically after the ad.</span>
@@ -348,6 +342,7 @@
     const trailerBackdrop = document.getElementById("trailerBackdrop");
     const trailerDialog = document.getElementById("trailerDialog");
     const adGateBackdrop = document.getElementById("adGateBackdrop");
+    const adGateBody = document.getElementById("adGateBody");
     const adGateCloseBtn = document.getElementById("adGateCloseBtn");
     const adGateSkipLink = document.getElementById("adGateSkipLink");
     const adGateStatus = document.getElementById("adGateStatus");
@@ -374,11 +369,7 @@
     }
 
     /* ============================================================
-       HARDENED PRE-ROLL AD GATE
-       - Detects missing libs
-       - Surfaces IMA events in the status bar
-       - Forces muted autoplay (required by browsers)
-       - Retries player.ima() on next open
+       PRE-ROLL AD GATE (Fresh player + synchronous IMA init)
        ============================================================ */
     let adPlayer = null;
     let adGateTimeout = null;
@@ -392,64 +383,14 @@
       adGateStatus.classList.remove("show");
     }
 
-    function ensureAdPlayer() {
-      if (adPlayer) return adPlayer;
-
-      if (typeof videojs === "undefined") {
-        console.error("[AD] videojs not loaded");
-        setAdStatus("Video.js failed to load (CDN blocked?).");
-        return null;
+    function disposeAdPlayer() {
+      if (adPlayer) {
+        const playerToDispose = adPlayer;
+        adPlayer = null;
+        try { playerToDispose.pause(); } catch (_) {}
+        try { playerToDispose.dispose(); } catch (_) {}
       }
-      if (!videojs.getPlayer("my-video")) {
-        try {
-          adPlayer = videojs("my-video", {
-            controls: true,
-            autoplay: true,
-            muted: true,
-            preload: "auto",
-            fluid: false,
-            sources: [{ src: AD_CONTENT_SRC, type: "video/mp4" }],
-          });
-        } catch (e) {
-          console.error("[AD] videojs init failed", e);
-          setAdStatus("Video player failed to initialize.");
-          return null;
-        }
-      } else {
-        adPlayer = videojs.getPlayer("my-video");
-      }
-
-      if (typeof adPlayer.ima !== "function") {
-        console.error("[AD] IMA plugin missing — videojs-ima script did not load");
-        setAdStatus("IMA plugin missing (CDN blocked?).");
-        return null;
-      }
-
-      // Hook IMA events
-      adPlayer.on("ads-request", () => setAdStatus("Requesting ad..."));
-      adPlayer.on("ads-load", () => setAdStatus("Ad loaded, starting..."));
-      adPlayer.on("ads-ad-started", () => {
-        setAdStatus("Ad playing...");
-        if (adGateTimeout) { clearTimeout(adGateTimeout); adGateTimeout = null; }
-      });
-      adPlayer.on("ads-ad-ended", () => setAdStatus("Ad finished."));
-      adPlayer.on("ads-all-done", () => {
-        setAdStatus("Ad finished.");
-        finishAdGate("ads-all-done");
-      });
-      adPlayer.on("ads-ad-skipped", () => finishAdGate("ads-ad-skipped"));
-      adPlayer.on("adserror", (e) => {
-        console.warn("[AD] adserror", e);
-        const code = e?.data?.AdError?.getErrorCode?.();
-        setAdStatus("Ad error" + (code ? " (" + code + ")" : "") + " — continuing...");
-        setTimeout(() => finishAdGate("adserror"), 600);
-      });
-      adPlayer.on("error", () => {
-        console.warn("[AD] player error", adPlayer.error());
-        finishAdGate("player-error");
-      });
-
-      return adPlayer;
+      adGateBody.innerHTML = "";
     }
 
     function runAdGate(onFinish) {
@@ -459,39 +400,132 @@
       state.adGateOnFinish = onFinish;
 
       clearAdStatus();
+      disposeAdPlayer();
+
+      // Open backdrop first so the 16:9 container has real pixel dimensions for IMA
       adGateBackdrop.classList.add("open");
       document.body.style.overflow = "hidden";
 
-      const player = ensureAdPlayer();
-      if (!player) {
-        // Give user a moment to see the error then continue
-        setTimeout(() => finishAdGate("no-player"), 1500);
+      if (window.location.protocol === "file:") {
+        setAdStatus("IMA ads require http:// or https:// (local server) — continuing...");
+        adGateTimeout = setTimeout(() => finishAdGate("file-protocol"), 1200);
         return;
       }
 
-      // Reset IMA session on re-open
-      try { player.ima.reset(); } catch (_) {}
+      if (typeof videojs === "undefined") {
+        setAdStatus("Video.js failed to load (CDN blocked?) — continuing...");
+        adGateTimeout = setTimeout(() => finishAdGate("no-videojs"), 1200);
+        return;
+      }
 
-      // Request the ad
+      if (typeof window.google === "undefined" || !window.google.ima) {
+        setAdStatus("Google IMA SDK blocked (ad blocker or network) — continuing...");
+        adGateTimeout = setTimeout(() => finishAdGate("no-ima-sdk"), 1200);
+        return;
+      }
+
+      const videoId = "ad-video-" + Date.now();
+      adGateBody.innerHTML = `
+        <video
+          id="${videoId}"
+          class="video-js vjs-default-skin vjs-big-play-centered"
+          controls
+          preload="auto"
+          playsinline
+          muted
+        ></video>`;
+
       try {
-        player.ima({
-          adTagUrl: AD_TAG_URL,
-          debug: false,
-          adsResponse: undefined,
+        adPlayer = videojs(videoId, {
+          controls: true,
+          autoplay: false,
+          muted: true,
+          preload: "auto",
+          fluid: false,
+          sources: [{ src: AD_CONTENT_SRC, type: "video/mp4" }]
+        });
+      } catch (e) {
+        console.error("[AD] videojs init failed", e);
+        setAdStatus("Video player failed to initialize — continuing...");
+        adGateTimeout = setTimeout(() => finishAdGate("vjs-init-failed"), 1000);
+        return;
+      }
+
+      if (typeof adPlayer.ima !== "function") {
+        setAdStatus("IMA plugin missing (CDN blocked?) — continuing...");
+        adGateTimeout = setTimeout(() => finishAdGate("no-ima-plugin"), 1200);
+        return;
+      }
+
+      let adStarted = false;
+
+      // Initialize IMA synchronously in the same tick as videojs() for contrib-ads
+      try {
+        adPlayer.ima({
+          id: videoId,
+          adTagUrl: AD_TAG_URL + Date.now(),
           adLabel: "Advertisement",
+          autoPlayAdBreaks: true,
           showControlsForJSAds: true,
+          adsWillAutoplay: true,
+          adsWillPlayMuted: true
         });
       } catch (e) {
         console.error("[AD] player.ima() threw", e);
-        setAdStatus("Could not request ad — continuing...");
-        setTimeout(() => finishAdGate("ima-threw"), 800);
+        setAdStatus("Could not initialize ads — continuing...");
+        adGateTimeout = setTimeout(() => finishAdGate("ima-init-threw"), 800);
         return;
       }
 
-      // Attempt muted autoplay (browsers allow muted autoplay)
-      player.ready(function () {
-        try { player.muted(true); } catch (_) {}
-        const p = player.play();
+      adPlayer.on("ads-request", () => setAdStatus("Requesting ad..."));
+      adPlayer.on("ads-load", () => setAdStatus("Ad loaded, starting..."));
+      adPlayer.on("ads-ad-started", () => {
+        adStarted = true;
+        setAdStatus("Ad playing...");
+        if (adGateTimeout) { clearTimeout(adGateTimeout); adGateTimeout = null; }
+      });
+      adPlayer.on("ads-ad-ended", () => setAdStatus("Ad finished."));
+      adPlayer.on("ads-all-done", () => {
+        setAdStatus("Ad finished.");
+        finishAdGate("ads-all-done");
+      });
+      adPlayer.on("adend", () => {
+        if (adStarted) finishAdGate("adend");
+      });
+      adPlayer.on("ads-ad-skipped", () => finishAdGate("ads-ad-skipped"));
+      adPlayer.on("adserror", (e) => {
+        console.warn("[AD] adserror", e);
+        const code = e?.data?.AdError?.getErrorCode?.();
+        setAdStatus("Ad unavailable" + (code ? " (code " + code + ")" : "") + " — continuing...");
+        setTimeout(() => finishAdGate("adserror"), 600);
+      });
+      adPlayer.on("error", () => {
+        console.warn("[AD] player error", adPlayer?.error?.());
+        finishAdGate("player-error");
+      });
+      adPlayer.on("playing", () => {
+        // Don't play fallback MP4 if no ad filled
+        if (adPlayer && adPlayer.ads && !adPlayer.ads.isInAdMode()) {
+          finishAdGate("no-ad-content-started");
+        }
+      });
+
+      setAdStatus("Loading ad...");
+
+      try {
+        adPlayer.ima.initializeAdDisplayContainer();
+        adPlayer.ima.requestAds();
+      } catch (e) {
+        console.error("[AD] requestAds failed", e);
+        setAdStatus("Could not request ad — continuing...");
+        adGateTimeout = setTimeout(() => finishAdGate("ima-request-threw"), 800);
+        return;
+      }
+
+      adPlayer.ready(() => {
+        if (!adPlayer) return;
+        try { adPlayer.muted(true); } catch (_) {}
+        const p = adPlayer.play();
         if (p && p.catch) {
           p.catch((err) => {
             console.warn("[AD] autoplay blocked:", err?.name);
@@ -500,11 +534,11 @@
         }
       });
 
-      // Safety net (12s)
+      // Safety net (10s if ad hasn't started)
       if (adGateTimeout) clearTimeout(adGateTimeout);
       adGateTimeout = setTimeout(() => {
-        finishAdGate("timeout");
-      }, 12000);
+        if (!adStarted) finishAdGate("timeout");
+      }, 10000);
     }
 
     function finishAdGate(reason) {
@@ -514,9 +548,13 @@
       try { if (adPlayer) adPlayer.pause(); } catch (_) {}
       adGateBackdrop.classList.remove("open");
       clearAdStatus();
+      setTimeout(disposeAdPlayer, 50);
       const cb = state.adGateOnFinish;
       state.adGateOnFinish = null;
       if (typeof cb === "function") setTimeout(cb, 120);
+      else if (!modalBackdrop.classList.contains("open") && !trailerBackdrop.classList.contains("open")) {
+        document.body.style.overflow = "";
+      }
     }
 
     adGateCloseBtn.addEventListener("click", () => finishAdGate("user-close"));
@@ -533,7 +571,7 @@
     }
 
     /* ============================================================
-       CAROUSEL / METADATA / VIEWS (unchanged from previous build)
+       CAROUSEL / METADATA / VIEWS
        ============================================================ */
     function initCarousel(root) {
       const track = root.querySelector(".ncarousel-track");
