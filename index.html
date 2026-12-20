@@ -33,7 +33,6 @@
       flex-direction: column;
     }
 
-    /* Navbar */
     header {
       position: sticky;
       top: 0;
@@ -117,7 +116,6 @@
       display: none;
     }
 
-    /* Hero Banner — no hard bottom border; melts into page */
     .hero {
       position: relative;
       min-height: 520px;
@@ -126,7 +124,7 @@
       background-size: cover;
       background-position: center 20%;
       background-color: var(--bg);
-      margin-bottom: -1px; /* kill any sub-pixel seam */
+      margin-bottom: -1px;
     }
 
     .hero::before {
@@ -204,7 +202,6 @@
     .btn-secondary { background: rgba(109, 109, 110, 0.7); color: #fff; }
     .btn-secondary:hover { background: rgba(109, 109, 110, 0.9); }
 
-    /* Main Content */
     main {
       max-width: 1400px;
       width: 100%;
@@ -276,11 +273,12 @@
     }
 
     /* ============================================================
-       NETFLIX-STYLE CAROUSEL (upgraded)
-       - hidden native scrollbar
-       - floating circular arrows (no boxed background)
-       - edge fade gradients only when overflowing
-       - red progress bar at bottom
+       UNIFIED NETFLIX-STYLE CAROUSEL
+       Used by:
+         - top-level genre bar
+         - detail modal cast row
+         - trailer tabs (compact variant)
+       Same arrows, same edge fades, same red progress bar.
        ============================================================ */
     .ncarousel {
       position: relative;
@@ -303,7 +301,6 @@
     .ncarousel-track::-webkit-scrollbar { display: none; }
     .ncarousel-track > * { scroll-snap-align: start; }
 
-    /* Soft edge fades (only when overflowing in that direction) */
     .ncarousel::before,
     .ncarousel::after {
       content: "";
@@ -330,7 +327,6 @@
     .ncarousel.fade-left::before { opacity: 1; }
     .ncarousel.fade-right::after { opacity: 1; }
 
-    /* Floating circular arrows — Netflix style */
     .ncarousel-arrow {
       position: absolute;
       top: 50%;
@@ -352,7 +348,7 @@
       transition: opacity 0.2s ease, background 0.2s ease, transform 0.2s ease;
       backdrop-filter: blur(6px);
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
-      padding-bottom: 3px; /* optical centering of the glyph */
+      padding-bottom: 3px;
     }
 
     .ncarousel-arrow.left  { left: 8px; }
@@ -373,7 +369,6 @@
 
     .ncarousel-arrow:active { transform: translateY(-50%) scale(0.94); }
 
-    /* Red progress bar at the bottom of each carousel */
     .ncarousel-progress {
       position: relative;
       height: 3px;
@@ -402,7 +397,7 @@
       transition: left 0.15s ease, width 0.15s ease;
     }
 
-    /* Compact variant (trailer tabs) */
+    /* Compact variant: trailer tabs — same visual language, smaller scale */
     .ncarousel.compact .ncarousel-arrow {
       width: 34px;
       height: 34px;
@@ -520,7 +515,6 @@
       flex-shrink: 0;
     }
 
-    /* Media & People Grids */
     .media-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
@@ -718,7 +712,6 @@
 
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    /* Details & Person Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -1151,10 +1144,8 @@
     }
 
     /* ============================================================
-       Netflix-style carousel wiring (upgraded)
-       - floating circular arrows
-       - edge fades only when overflowing
-       - red progress bar synced to scroll position
+       Unified Netflix-style carousel
+       Same wiring for genre bar, cast row, and trailer tabs.
        ============================================================ */
     function initCarousel(root) {
       const track = root.querySelector(".ncarousel-track");
