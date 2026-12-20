@@ -164,11 +164,13 @@
     .trailer-backdrop.open { display: flex; }
     .trailer-dialog { width: 100%; max-width: 980px; background: #0b0b0b; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; box-shadow: 0 25px 60px rgba(0,0,0,0.85); }
     .trailer-header { display: flex; align-items: center; justify-content: space-between; padding: 0.9rem 1.25rem; border-bottom: 1px solid var(--border); }
-    .trailer-header h3 { font-size: 1.05rem; font-weight: 800; }
-    .trailer-close { width: 34px; height: 34px; border-radius: 50%; border: none; background: rgba(255,255,255,0.1); color: var(--text); font-size: 1.2rem; cursor: pointer; }
+    .trailer-header h3 { font-size: 1.05rem; font-weight: 800; display: flex; align-items: center; gap: 0.5rem; }
+    .trailer-close { width: 34px; height: 34px; border-radius: 50%; border: none; background: rgba(255,255,255,0.1); color: var(--text); font-size: 1.2rem; cursor: pointer; flex-shrink: 0; }
     .trailer-close:hover { background: var(--accent); color: #fff; }
-    .trailer-box { position: relative; padding-bottom: 56.25%; height: 0; background: #000; }
+    .trailer-box { position: relative; padding-bottom: 56.25%; height: 0; background: #000; overflow: hidden; }
     .trailer-box iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+    .trailer-box .video-js { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; }
+    .trailer-box .ima-ad-container { z-index: 2; }
     .trailer-tabs-wrap { border-top: 1px solid var(--border); background: #0b0b0b; padding: 0.4rem 0 0.2rem; }
     .trailer-tabs { padding: 0.35rem 0.35rem 0.55rem; gap: 0.5rem; }
     .trailer-tab { white-space: nowrap; background: var(--surface); border: 1px solid var(--border); color: var(--text-muted); padding: 0.35rem 0.8rem; border-radius: 4px; font-size: 0.8rem; cursor: pointer; flex-shrink: 0; }
@@ -178,24 +180,24 @@
     footer a { color: var(--accent); text-decoration: none; }
     footer a:hover { text-decoration: underline; }
 
-    /* AD GATE */
+    /* AD GATE & AD STATUS SHARED STYLES */
     .ad-gate-backdrop { position: fixed; inset: 0; z-index: 300; background: rgba(0,0,0,0.96); backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; padding: 1rem; }
     .ad-gate-backdrop.open { display: flex; }
     .ad-gate { width: 100%; max-width: 900px; background: #0b0b0b; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; box-shadow: 0 25px 60px rgba(0,0,0,0.85); position: relative; }
     .ad-gate-header { display: flex; align-items: center; justify-content: space-between; padding: 0.75rem 1rem; border-bottom: 1px solid var(--border); background: #111; }
     .ad-gate-title { font-size: 0.86rem; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 0.5rem; }
-    .ad-gate-title .ad-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px rgba(229,9,20,0.9); animation: adpulse 1.2s ease-in-out infinite; }
+    .ad-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px rgba(229,9,20,0.9); animation: adpulse 1.2s ease-in-out infinite; flex-shrink: 0; }
     @keyframes adpulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
     .ad-gate-close { width: 34px; height: 34px; border-radius: 50%; border: none; background: rgba(255,255,255,0.1); color: var(--text); font-size: 1.15rem; cursor: pointer; }
     .ad-gate-close:hover { background: var(--accent); color: #fff; }
     .ad-gate-body { position: relative; background: #000; aspect-ratio: 16/9; width: 100%; overflow: hidden; }
     .ad-gate-body .video-js { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; }
     .ad-gate-body .ima-ad-container { z-index: 2; }
-    .ad-gate-note { padding: 0.65rem 1rem; font-size: 0.8rem; color: var(--text-muted); background: #111; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+    .ad-gate-note { padding: 0.65rem 1.25rem; font-size: 0.8rem; color: var(--text-muted); background: #111; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
     .ad-gate-note a { color: var(--accent); text-decoration: none; font-weight: 600; }
     .ad-gate-note a:hover { text-decoration: underline; }
     .ad-gate-skip-hint { font-size: 0.78rem; color: var(--text-muted); }
-    .ad-gate-status { padding: 0.5rem 1rem; font-size: 0.78rem; color: var(--accent); background: #111; border-top: 1px solid var(--border); display: none; }
+    .ad-gate-status { padding: 0.5rem 1.25rem; font-size: 0.78rem; color: var(--accent); background: #111; border-top: 1px solid var(--border); display: none; }
     .ad-gate-status.show { display: block; }
     @media (max-width: 640px) {
       .media-grid { grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 1rem; }
@@ -370,63 +372,73 @@
     }
 
     /* ============================================================
-       IN-STREAM PRE-ROLL AD GATE
+       REUSABLE IN-STREAM VIDEO AD SESSION (Video.js + IMA)
        ============================================================ */
-    let adPlayer = null;
-    let adGateTimeout = null;
+    function createInStreamAdSession({ mountEl, videoId, statusEl, onFinish }) {
+      let player = null;
+      let timeoutId = null;
+      let finished = false;
+      let adStarted = false;
 
-    function setAdStatus(msg) {
-      adGateStatus.textContent = msg;
-      adGateStatus.classList.add("show");
-    }
-    function clearAdStatus() {
-      adGateStatus.textContent = "";
-      adGateStatus.classList.remove("show");
-    }
-
-    function disposeAdPlayer() {
-      if (adPlayer) {
-        const playerToDispose = adPlayer;
-        adPlayer = null;
-        try { playerToDispose.pause(); } catch (_) {}
-        try { playerToDispose.dispose(); } catch (_) {}
+      function setStatus(msg) {
+        if (!statusEl) return;
+        statusEl.textContent = msg;
+        statusEl.classList.add("show");
       }
-      adGateBody.innerHTML = "";
-    }
 
-    function runAdGate(onFinish) {
-      if (state.adGateOpen) return;
+      function clearStatus() {
+        if (!statusEl) return;
+        statusEl.textContent = "";
+        statusEl.classList.remove("show");
+      }
 
-      state.adGateOpen = true;
-      state.adGateOnFinish = onFinish;
+      function cleanup() {
+        if (timeoutId) { clearTimeout(timeoutId); timeoutId = null; }
+        if (player) {
+          const p = player;
+          player = null;
+          try { p.pause(); } catch (_) {}
+          try { p.dispose(); } catch (_) {}
+        }
+        if (mountEl) mountEl.innerHTML = "";
+        clearStatus();
+      }
 
-      clearAdStatus();
-      disposeAdPlayer();
+      function complete(reason) {
+        if (finished) return;
+        finished = true;
+        if (timeoutId) { clearTimeout(timeoutId); timeoutId = null; }
+        try { if (player) player.pause(); } catch (_) {}
+        setTimeout(cleanup, 50);
+        if (typeof onFinish === "function") onFinish(reason);
+      }
 
-      adGateBackdrop.classList.add("open");
-      document.body.style.overflow = "hidden";
+      function abort() {
+        finished = true;
+        cleanup();
+      }
 
       if (window.location.protocol === "file:") {
-        setAdStatus("Ads require http:// or https:// (local/live server) — continuing...");
-        adGateTimeout = setTimeout(() => finishAdGate("file-protocol"), 1500);
-        return;
+        setStatus("Ads require http:// or https:// (local/live server) — continuing...");
+        timeoutId = setTimeout(() => complete("file-protocol"), 1200);
+        return { skip: () => complete("user-skip"), abort };
       }
 
       if (typeof videojs === "undefined") {
-        setAdStatus("Video.js failed to load (CDN blocked?) — continuing...");
-        adGateTimeout = setTimeout(() => finishAdGate("no-videojs"), 1500);
-        return;
+        setStatus("Video.js failed to load (CDN blocked?) — continuing...");
+        timeoutId = setTimeout(() => complete("no-videojs"), 1200);
+        return { skip: () => complete("user-skip"), abort };
       }
 
       if (typeof window.google === "undefined" || !window.google.ima) {
-        setAdStatus("Google IMA SDK blocked (ad blocker or network) — continuing...");
-        adGateTimeout = setTimeout(() => finishAdGate("no-ima-sdk"), 1500);
-        return;
+        setStatus("Google IMA SDK blocked (ad blocker or network) — continuing...");
+        timeoutId = setTimeout(() => complete("no-ima-sdk"), 1200);
+        return { skip: () => complete("user-skip"), abort };
       }
 
-      adGateBody.innerHTML = `
+      mountEl.innerHTML = `
         <video
-          id="my-video"
+          id="${videoId}"
           class="video-js vjs-default-skin vjs-big-play-centered"
           controls
           preload="auto"
@@ -437,7 +449,7 @@
         </video>`;
 
       try {
-        adPlayer = videojs("my-video", {
+        player = videojs(videoId, {
           controls: true,
           autoplay: false,
           muted: true,
@@ -446,59 +458,56 @@
         });
       } catch (e) {
         console.error("[AD] videojs init failed", e);
-        setAdStatus("Video player failed to initialize — continuing...");
-        adGateTimeout = setTimeout(() => finishAdGate("vjs-init-failed"), 1200);
-        return;
+        setStatus("Video player failed to initialize — continuing...");
+        timeoutId = setTimeout(() => complete("vjs-init-failed"), 1000);
+        return { skip: () => complete("user-skip"), abort };
       }
 
-      if (typeof adPlayer.ima !== "function") {
-        setAdStatus("IMA plugin missing (CDN blocked?) — continuing...");
-        adGateTimeout = setTimeout(() => finishAdGate("no-ima-plugin"), 1200);
-        return;
+      if (typeof player.ima !== "function") {
+        setStatus("IMA plugin missing (CDN blocked?) — continuing...");
+        timeoutId = setTimeout(() => complete("no-ima-plugin"), 1000);
+        return { skip: () => complete("user-skip"), abort };
       }
 
-      let adStarted = false;
-
-      adPlayer.on("ads-request", () => setAdStatus("Requesting ad..."));
-      adPlayer.on("ads-load", () => setAdStatus("Ad loaded, starting..."));
-      adPlayer.on("ads-ad-started", () => {
+      player.on("ads-request", () => setStatus("Requesting ad..."));
+      player.on("ads-load", () => setStatus("Ad loaded, starting..."));
+      player.on("ads-ad-started", () => {
         adStarted = true;
-        setAdStatus("Ad playing...");
-        if (adGateTimeout) { clearTimeout(adGateTimeout); adGateTimeout = null; }
+        setStatus("Ad playing...");
+        if (timeoutId) { clearTimeout(timeoutId); timeoutId = null; }
       });
-      adPlayer.on("ads-ad-ended", () => setAdStatus("Ad finished."));
-      adPlayer.on("ads-all-done", () => {
-        setAdStatus("Ad finished.");
-        finishAdGate("ads-all-done");
+      player.on("ads-ad-ended", () => setStatus("Ad finished."));
+      player.on("ads-all-done", () => {
+        setStatus("Ad finished.");
+        complete("ads-all-done");
       });
-      adPlayer.on("adend", () => {
-        if (adStarted) finishAdGate("adend");
+      player.on("adend", () => {
+        if (adStarted) complete("adend");
       });
-      adPlayer.on("ads-ad-skipped", () => finishAdGate("ads-ad-skipped"));
-      adPlayer.on("contentresumed", () => {
-        if (!adStarted) finishAdGate("contentresumed-no-ad");
+      player.on("ads-ad-skipped", () => complete("ads-ad-skipped"));
+      player.on("contentresumed", () => {
+        if (!adStarted) complete("contentresumed-no-ad");
       });
-      adPlayer.on("adserror", (e) => {
+      player.on("adserror", (e) => {
         const adErr = e?.data?.AdError;
         const code = adErr?.getErrorCode?.();
         const msg = adErr?.getMessage?.();
         console.warn("[AD] adserror", code, msg, e);
-        setAdStatus(
+        setStatus(
           "Ad unavailable" +
           (code ? ` (code ${code}${msg ? ": " + msg : ""})` : "") +
           " — continuing..."
         );
-        setTimeout(() => finishAdGate("adserror"), 1000);
+        setTimeout(() => complete("adserror"), 900);
       });
-      adPlayer.on("error", () => {
-        console.warn("[AD] player error", adPlayer?.error?.());
-        finishAdGate("player-error");
+      player.on("error", () => {
+        console.warn("[AD] player error", player?.error?.());
+        complete("player-error");
       });
 
-      // Use requestMode: "onPlay" so play() requests AD_TAG_URL once without double-requesting
       try {
-        adPlayer.ima({
-          id: "my-video",
+        player.ima({
+          id: videoId,
           adTagUrl: AD_TAG_URL,
           requestMode: "onPlay",
           adLabel: "Advertisement",
@@ -509,62 +518,85 @@
         });
       } catch (e) {
         console.error("[AD] player.ima() threw", e);
-        setAdStatus("Could not initialize ads — continuing...");
-        adGateTimeout = setTimeout(() => finishAdGate("ima-init-threw"), 1000);
-        return;
+        setStatus("Could not initialize ads — continuing...");
+        timeoutId = setTimeout(() => complete("ima-init-threw"), 900);
+        return { skip: () => complete("user-skip"), abort };
       }
 
-      setAdStatus("Loading ad...");
+      setStatus("Loading ad...");
 
       try {
-        adPlayer.ima.initializeAdDisplayContainer();
+        player.ima.initializeAdDisplayContainer();
       } catch (_) {}
 
-      adPlayer.ready(() => {
-        if (!adPlayer) return;
-        try { adPlayer.muted(true); } catch (_) {}
-        const p = adPlayer.play();
+      player.ready(() => {
+        if (finished || !player) return;
+        try { player.muted(true); } catch (_) {}
+        const p = player.play();
         if (p && p.catch) {
           p.catch((err) => {
             console.warn("[AD] autoplay blocked:", err?.name);
-            setAdStatus("Click ▶ to start the ad, or skip.");
+            setStatus("Click ▶ to start the ad, or skip.");
           });
         }
       });
 
-      if (adGateTimeout) clearTimeout(adGateTimeout);
-      adGateTimeout = setTimeout(() => {
-        if (!adStarted) finishAdGate("timeout");
+      timeoutId = setTimeout(() => {
+        if (!adStarted) complete("timeout");
       }, 10000);
+
+      return {
+        skip: () => complete("user-skip"),
+        abort
+      };
     }
 
-    function finishAdGate(reason) {
+    /* ============================================================
+       MODAL AD GATE (for Details view)
+       ============================================================ */
+    let modalAdSession = null;
+
+    function runAdGate(onFinish) {
+      if (state.adGateOpen) return;
+      state.adGateOpen = true;
+      state.adGateOnFinish = onFinish;
+
+      if (modalAdSession) { modalAdSession.abort(); modalAdSession = null; }
+      adGateBackdrop.classList.add("open");
+      document.body.style.overflow = "hidden";
+
+      modalAdSession = createInStreamAdSession({
+        mountEl: adGateBody,
+        videoId: "my-video",
+        statusEl: adGateStatus,
+        onFinish: () => {
+          if (!state.adGateOpen) return;
+          state.adGateOpen = false;
+          modalAdSession = null;
+          adGateBackdrop.classList.remove("open");
+          const cb = state.adGateOnFinish;
+          state.adGateOnFinish = null;
+          if (typeof cb === "function") setTimeout(cb, 120);
+          else if (!modalBackdrop.classList.contains("open") && !trailerBackdrop.classList.contains("open")) {
+            document.body.style.overflow = "";
+          }
+        }
+      });
+    }
+
+    function finishAdGate() {
       if (!state.adGateOpen) return;
-      state.adGateOpen = false;
-      if (adGateTimeout) { clearTimeout(adGateTimeout); adGateTimeout = null; }
-      try { if (adPlayer) adPlayer.pause(); } catch (_) {}
-      adGateBackdrop.classList.remove("open");
-      clearAdStatus();
-      setTimeout(disposeAdPlayer, 50);
-      const cb = state.adGateOnFinish;
-      state.adGateOnFinish = null;
-      if (typeof cb === "function") setTimeout(cb, 120);
-      else if (!modalBackdrop.classList.contains("open") && !trailerBackdrop.classList.contains("open")) {
-        document.body.style.overflow = "";
-      }
+      if (modalAdSession) modalAdSession.skip();
     }
 
-    adGateCloseBtn.addEventListener("click", () => finishAdGate("user-close"));
+    adGateCloseBtn.addEventListener("click", () => finishAdGate());
     adGateSkipLink.addEventListener("click", (e) => {
       e.preventDefault();
-      finishAdGate("user-skip");
+      finishAdGate();
     });
 
     function gateThenOpenModal(id, mediaType) {
       runAdGate(() => openModal(id, mediaType));
-    }
-    function gateThenOpenTrailer(id, mediaType, title, preloadedVideos = null) {
-      runAdGate(() => openTrailerPlayer(id, mediaType, title, preloadedVideos));
     }
 
     /* ============================================================
@@ -1027,7 +1059,7 @@
       document.getElementById("heroTitle").textContent = title;
       document.getElementById("heroOverview").textContent = item.overview || "No overview available.";
       heroSection.style.display = "flex";
-      document.getElementById("heroTrailerBtn").onclick = () => gateThenOpenTrailer(item.id, mediaType, title);
+      document.getElementById("heroTrailerBtn").onclick = () => openTrailerPlayer(item.id, mediaType, title);
       document.getElementById("heroDetailsBtn").onclick = () => gateThenOpenModal(item.id, mediaType);
       document.getElementById("heroWatchlistBtn").onclick = () => toggleWatchlist(item);
       updateHeroWatchlistBtn();
@@ -1091,7 +1123,7 @@
         });
         card.querySelector(".card-trailer-btn").addEventListener("click", (e) => {
           e.stopPropagation();
-          gateThenOpenTrailer(item.id, mediaType, title);
+          openTrailerPlayer(item.id, mediaType, title);
         });
         card.addEventListener("click", () => gateThenOpenModal(item.id, mediaType));
         fragment.appendChild(card);
@@ -1104,51 +1136,137 @@
       return `https://www.youtube.com/embed/${encodeURIComponent(video.key)}?autoplay=1&rel=0&modestbranding=1&playsinline=1`;
     }
 
-    async function openTrailerPlayer(id, mediaType, title, preloadedVideos = null) {
+    /* ============================================================
+       TRAILER WINDOW WITH IN-STREAM VIDEO AD
+       ============================================================ */
+    let trailerAdSession = null;
+    let trailerSessionId = 0;
+
+    function openTrailerPlayer(id, mediaType, title, preloadedVideos = null) {
+      trailerSessionId += 1;
+      const sessionId = trailerSessionId;
+
+      if (trailerAdSession) {
+        trailerAdSession.abort();
+        trailerAdSession = null;
+      }
+
       trailerBackdrop.classList.add("open");
       document.body.style.overflow = "hidden";
-      trailerDialog.innerHTML = `<div class="trailer-header"><h3>${escapeHtml(title)} — Trailer</h3><button class="trailer-close" id="trailerCloseBtn">&times;</button></div><div class="status-msg">Loading trailer...</div>`;
+
+      // Fetch trailer videos in parallel while the pre-roll ad loads/plays
+      const videosPromise = preloadedVideos
+        ? Promise.resolve(preloadedVideos)
+        : fetchTMDB(`/${mediaType}/${id}/videos`).then((res) => res.results || []);
+
+      trailerDialog.innerHTML = `
+        <div class="trailer-header">
+          <h3><span class="ad-dot"></span> ${escapeHtml(title)} — Advertisement</h3>
+          <button class="trailer-close" id="trailerCloseBtn" title="Close trailer">&times;</button>
+        </div>
+        <div class="trailer-box" id="trailerAdBox"></div>
+        <div class="ad-gate-status" id="trailerAdStatus"></div>
+        <div class="ad-gate-note">
+          <span class="ad-gate-skip-hint">Your trailer will play automatically after the ad.</span>
+          <a href="#" id="trailerAdSkipLink">Skip ad &amp; watch trailer →</a>
+        </div>`;
+
       document.getElementById("trailerCloseBtn").onclick = closeTrailer;
-      try {
-        let videos = preloadedVideos;
-        if (!videos) { const res = await fetchTMDB(`/${mediaType}/${id}/videos`); videos = res.results || []; }
-        const playable = videos.filter((v) => v.site === "YouTube" || v.site === "Vimeo");
-        playable.sort((a, b) => {
-          const score = (v) => (v.type === "Trailer" ? 10 : v.type === "Teaser" ? 5 : 1) + (v.official ? 5 : 0);
-          return score(b) - score(a);
-        });
-        if (!playable.length) {
-          trailerDialog.innerHTML = `<div class="trailer-header"><h3>${escapeHtml(title)}</h3><button class="trailer-close" id="trailerCloseBtn">&times;</button></div><div class="status-msg">No playable trailer found on TMDB for this title.</div>`;
-          document.getElementById("trailerCloseBtn").onclick = closeTrailer;
-          return;
-        }
-        const isFileProtocol = window.location.protocol === "file:";
+
+      const adMountEl = document.getElementById("trailerAdBox");
+      const adStatusEl = document.getElementById("trailerAdStatus");
+      const skipLink = document.getElementById("trailerAdSkipLink");
+
+      async function renderActualTrailer() {
+        if (sessionId !== trailerSessionId || !trailerBackdrop.classList.contains("open")) return;
+        trailerAdSession = null;
+
         trailerDialog.innerHTML = `
-          <div class="trailer-header"><h3>${escapeHtml(title)} — <span id="activeVideoName">${escapeHtml(playable[0].name)}</span></h3><button class="trailer-close" id="trailerCloseBtn">&times;</button></div>
-          ${isFileProtocol ? `<div class="file-warning">Note: Opened via <code>file://</code>. Run via a local server so YouTube allows inline playback.</div>` : ""}
-          <div class="trailer-box"><iframe id="cinemaIframe" src="${getEmbedUrl(playable[0])}" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
-          ${playable.length > 1 ? `<div class="trailer-tabs-wrap"><div class="ncarousel compact"><button class="ncarousel-arrow left" aria-label="Scroll trailer tabs left">‹</button><div class="ncarousel-track trailer-tabs" id="trailerTabs">${playable.slice(0, 8).map((v, idx) => `<button class="trailer-tab ${idx === 0 ? "active" : ""}" data-idx="${idx}">${escapeHtml(v.type)}: ${escapeHtml(v.name)}</button>`).join("")}</div><button class="ncarousel-arrow right" aria-label="Scroll trailer tabs right">›</button><div class="ncarousel-progress"><div class="ncarousel-progress-thumb"></div></div></div></div>` : ""}`;
+          <div class="trailer-header">
+            <h3>${escapeHtml(title)} — Trailer</h3>
+            <button class="trailer-close" id="trailerCloseBtn">&times;</button>
+          </div>
+          <div class="status-msg">Loading trailer...</div>`;
         document.getElementById("trailerCloseBtn").onclick = closeTrailer;
-        const tabs = document.getElementById("trailerTabs");
-        if (tabs) {
-          tabs.querySelectorAll(".trailer-tab").forEach((tab) => {
-            tab.addEventListener("click", () => {
-              const video = playable[Number(tab.dataset.idx)];
-              tabs.querySelectorAll(".trailer-tab").forEach((t) => t.classList.remove("active"));
-              tab.classList.add("active");
-              document.getElementById("cinemaIframe").src = getEmbedUrl(video);
-              document.getElementById("activeVideoName").textContent = video.name;
-            });
+
+        try {
+          const videos = await videosPromise;
+          if (sessionId !== trailerSessionId || !trailerBackdrop.classList.contains("open")) return;
+
+          const playable = videos.filter((v) => v.site === "YouTube" || v.site === "Vimeo");
+          playable.sort((a, b) => {
+            const score = (v) => (v.type === "Trailer" ? 10 : v.type === "Teaser" ? 5 : 1) + (v.official ? 5 : 0);
+            return score(b) - score(a);
           });
-          initAllCarousels(trailerDialog);
+
+          if (!playable.length) {
+            trailerDialog.innerHTML = `
+              <div class="trailer-header">
+                <h3>${escapeHtml(title)}</h3>
+                <button class="trailer-close" id="trailerCloseBtn">&times;</button>
+              </div>
+              <div class="status-msg">No playable trailer found on TMDB for this title.</div>`;
+            document.getElementById("trailerCloseBtn").onclick = closeTrailer;
+            return;
+          }
+
+          const isFileProtocol = window.location.protocol === "file:";
+          trailerDialog.innerHTML = `
+            <div class="trailer-header">
+              <h3>${escapeHtml(title)} — <span id="activeVideoName">${escapeHtml(playable[0].name)}</span></h3>
+              <button class="trailer-close" id="trailerCloseBtn">&times;</button>
+            </div>
+            ${isFileProtocol ? `<div class="file-warning">Note: Opened via <code>file://</code>. Run via a local server so YouTube allows inline playback.</div>` : ""}
+            <div class="trailer-box"><iframe id="cinemaIframe" src="${getEmbedUrl(playable[0])}" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
+            ${playable.length > 1 ? `<div class="trailer-tabs-wrap"><div class="ncarousel compact"><button class="ncarousel-arrow left" aria-label="Scroll trailer tabs left">‹</button><div class="ncarousel-track trailer-tabs" id="trailerTabs">${playable.slice(0, 8).map((v, idx) => `<button class="trailer-tab ${idx === 0 ? "active" : ""}" data-idx="${idx}">${escapeHtml(v.type)}: ${escapeHtml(v.name)}</button>`).join("")}</div><button class="ncarousel-arrow right" aria-label="Scroll trailer tabs right">›</button><div class="ncarousel-progress"><div class="ncarousel-progress-thumb"></div></div></div></div>` : ""}`;
+          document.getElementById("trailerCloseBtn").onclick = closeTrailer;
+
+          const tabs = document.getElementById("trailerTabs");
+          if (tabs) {
+            tabs.querySelectorAll(".trailer-tab").forEach((tab) => {
+              tab.addEventListener("click", () => {
+                const video = playable[Number(tab.dataset.idx)];
+                tabs.querySelectorAll(".trailer-tab").forEach((t) => t.classList.remove("active"));
+                tab.classList.add("active");
+                document.getElementById("cinemaIframe").src = getEmbedUrl(video);
+                document.getElementById("activeVideoName").textContent = video.name;
+              });
+            });
+            initAllCarousels(trailerDialog);
+          }
+        } catch (err) {
+          if (sessionId !== trailerSessionId || !trailerBackdrop.classList.contains("open")) return;
+          trailerDialog.innerHTML = `
+            <div class="trailer-header">
+              <h3>Trailer Error</h3>
+              <button class="trailer-close" id="trailerCloseBtn">&times;</button>
+            </div>
+            <div class="status-msg">Could not load trailer: ${escapeHtml(err.message)}</div>`;
+          document.getElementById("trailerCloseBtn").onclick = closeTrailer;
         }
-      } catch (err) {
-        trailerDialog.innerHTML = `<div class="trailer-header"><h3>Trailer Error</h3><button class="trailer-close" id="trailerCloseBtn">&times;</button></div><div class="status-msg">Could not load trailer: ${escapeHtml(err.message)}</div>`;
-        document.getElementById("trailerCloseBtn").onclick = closeTrailer;
       }
+
+      trailerAdSession = createInStreamAdSession({
+        mountEl: adMountEl,
+        videoId: "trailer-ad-video",
+        statusEl: adStatusEl,
+        onFinish: () => {
+          setTimeout(renderActualTrailer, 120);
+        }
+      });
+
+      skipLink.addEventListener("click", (e) => {
+        e.preventDefault();
+        if (trailerAdSession) trailerAdSession.skip();
+      });
     }
 
     function closeTrailer() {
+      trailerSessionId += 1;
+      if (trailerAdSession) {
+        trailerAdSession.abort();
+        trailerAdSession = null;
+      }
       trailerBackdrop.classList.remove("open");
       trailerDialog.innerHTML = "";
       if (!modalBackdrop.classList.contains("open") && !adGateBackdrop.classList.contains("open")) {
@@ -1216,7 +1334,7 @@
           card.addEventListener("click", () => openPersonModal(Number(card.dataset.personId)));
         });
         const playBtn = document.getElementById("modalPlayTrailerBtn");
-        if (playBtn) playBtn.addEventListener("click", () => gateThenOpenTrailer(details.id, mediaType, title, playableVideos));
+        if (playBtn) playBtn.addEventListener("click", () => openTrailerPlayer(details.id, mediaType, title, playableVideos));
         document.getElementById("modalWatchlistBtn").addEventListener("click", () => {
           toggleWatchlist({ ...details, media_type: mediaType });
           const nowSaved = isSaved(details.id, mediaType);
@@ -1379,7 +1497,7 @@
 
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
-        if (adGateBackdrop.classList.contains("open")) finishAdGate("user-escape");
+        if (adGateBackdrop.classList.contains("open")) finishAdGate();
         else if (trailerBackdrop.classList.contains("open")) closeTrailer();
         else if (modalBackdrop.classList.contains("open")) closeModal();
       }
