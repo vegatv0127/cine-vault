@@ -6,7 +6,6 @@
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <title>CineVault — Movie & TV Explorer</title>
 
-  <!-- Video.js + IMA dependencies for the pre-roll ad -->
   <link href="https://vjs.zencdn.net/8.10.0/video-js.css" rel="stylesheet" />
   <style>
     :root {
@@ -935,7 +934,7 @@
     footer a:hover { text-decoration: underline; }
 
     /* ============================================================
-       AD GATE — shown before the detail modal opens
+       AD GATE — shown before the detail modal AND before the trailer
        ============================================================ */
     .ad-gate-backdrop {
       position: fixed;
@@ -1118,17 +1117,14 @@
     </div>
   </main>
 
-  <!-- Detail / Person Modal -->
   <div class="modal-backdrop" id="modalBackdrop">
     <div class="modal" id="modalContent"></div>
   </div>
 
-  <!-- Trailer Modal -->
   <div class="trailer-backdrop" id="trailerBackdrop">
     <div class="trailer-dialog" id="trailerDialog"></div>
   </div>
 
-  <!-- Pre-roll AD GATE shown before the detail modal -->
   <div class="ad-gate-backdrop" id="adGateBackdrop">
     <div class="ad-gate">
       <div class="ad-gate-header">
@@ -1148,7 +1144,7 @@
         ></video>
       </div>
       <div class="ad-gate-note">
-        <span class="ad-gate-skip-hint">Your detail view will open automatically after the ad.</span>
+        <span class="ad-gate-skip-hint">Your content will open automatically after the ad.</span>
         <a href="#" id="adGateSkipLink">Skip ad &amp; continue →</a>
       </div>
     </div>
@@ -1159,7 +1155,6 @@
     This product uses the TMDB API but is not endorsed or certified by TMDB.
   </footer>
 
-  <!-- Video.js + IMA (load before the main script) -->
   <script src="https://vjs.zencdn.net/8.10.0/video.min.js"></script>
   <script src="https://imasdk.googleapis.com/js/sdkloader/ima3.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/videojs-contrib-ads@7/dist/videojs.ads.min.js"></script>
@@ -1173,10 +1168,8 @@
     const FALLBACK_POSTER = "https://via.placeholder.com/500x750/1c1c1c/b3b3b3?text=No+Poster";
     const FALLBACK_AVATAR = "https://via.placeholder.com/300x450/1c1c1c/b3b3b3?text=No+Photo";
 
+    // Google IMA sample tag — always fills with a 10s pre-roll
     const AD_TAG_URL = "https://pubads.g.doubleclick.net/gampad/ads?iu=/21775744923/external/single_ad_samples&sz=640x480&cust_params=sample_ct%3Dlinear&ciu_szs=300x250%2C728x90&gdfp_req=1&output=vast&unviewed_position_start=1&env=vp&impl=s&correlator=";
-    // A tiny silent content source so IMA has something to attach to.
-    // IMA pre-rolls play before the content starts, so the content video
-    // only matters if the ad completes.
     const AD_CONTENT_SRC = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4";
 
     const POPULAR_COUNTRY_CODES = ["US", "KR", "JP", "GB", "PH", "IN", "FR", "ES", "DE", "CN", "CA", "AU", "TH", "MX", "IT"];
@@ -1255,10 +1248,9 @@
 
     /* ============================================================
        PRE-ROLL AD GATE (Video.js + Google IMA)
-       Flow:
-         runAdGate(onFinish) opens the ad overlay, plays a pre-roll
-         from AD_TAG_URL, and calls onFinish() when the ad ends /
-         errors / is skipped / after a safety timeout.
+       Used before:
+         - detail modal (card click / View Details / person credits)
+         - trailer player (card Trailer btn / hero Trailer / modal Trailer)
        ============================================================ */
     let adPlayer = null;
     let adPlayerReady = false;
@@ -1276,15 +1268,10 @@
         });
         adPlayerReady = true;
 
-        // IMA error / event hooks
         adPlayer.on("adserror", () => finishAdGate("adserror"));
-        adPlayer.on("ads-ad-ended", () => { /* wait for ads-all-done */ });
         adPlayer.on("ads-all-done", () => finishAdGate("ads-all-done"));
         adPlayer.on("ads-ad-skipped", () => finishAdGate("ads-ad-skipped"));
-        adPlayer.on("ads-request", () => {});
-        adPlayer.on("ads-load", () => {});
         adPlayer.on("ads-ad-started", () => {
-          // As soon as the ad actually starts, clear the safety timeout
           if (adGateTimeout) { clearTimeout(adGateTimeout); adGateTimeout = null; }
         });
         adPlayer.on("error", () => finishAdGate("player-error"));
@@ -1294,13 +1281,15 @@
     }
 
     function runAdGate(onFinish) {
+      // Prevent re-opening if one is already running
+      if (state.adGateOpen) return;
+
       state.adGateOpen = true;
       state.adGateOnFinish = onFinish;
 
       adGateBackdrop.classList.add("open");
       document.body.style.overflow = "hidden";
 
-      // Make sure the player exists
       initAdPlayer();
 
       if (!adPlayer) {
@@ -1308,7 +1297,6 @@
         return;
       }
 
-      // Request the ad. Wrap in try/catch since plugins can throw
       try {
         adPlayer.ima({
           adTagUrl: AD_TAG_URL,
@@ -1320,24 +1308,18 @@
         return;
       }
 
-      // Try to autoplay — this may be blocked by the browser.
-      // The user can press play manually inside the ad player.
       adPlayer.ready(function () {
         const playPromise = adPlayer.play();
         if (playPromise && playPromise.catch) {
-          playPromise.catch(() => {
-            // Autoplay blocked; user must click play. We still let
-            // them skip via the close/skip controls.
-          });
+          playPromise.catch(() => {});
         }
       });
 
-      // Safety net — if the tag never fires any events (very common
-      // with empty/failed tags), don't trap the user forever.
+      // Safety net — 12s covers the 10s Google sample ad + buffer
       if (adGateTimeout) clearTimeout(adGateTimeout);
       adGateTimeout = setTimeout(() => {
         finishAdGate("timeout");
-      }, 6000);
+      }, 12000);
     }
 
     function finishAdGate(reason) {
@@ -1346,11 +1328,8 @@
 
       if (adGateTimeout) { clearTimeout(adGateTimeout); adGateTimeout = null; }
 
-      // Stop the ad player and clear any IMA session
       try {
-        if (adPlayer) {
-          adPlayer.pause();
-        }
+        if (adPlayer) adPlayer.pause();
       } catch (_) {}
 
       adGateBackdrop.classList.remove("open");
@@ -1358,17 +1337,26 @@
       const cb = state.adGateOnFinish;
       state.adGateOnFinish = null;
       if (typeof cb === "function") {
-        // Small delay so the overlay transition feels clean
         setTimeout(cb, 120);
       }
     }
 
-    // Manual skip controls
     adGateCloseBtn.addEventListener("click", () => finishAdGate("user-close"));
     adGateSkipLink.addEventListener("click", (e) => {
       e.preventDefault();
       finishAdGate("user-skip");
     });
+
+    /* ============================================================
+       GATE HELPERS
+       ============================================================ */
+    function gateThenOpenModal(id, mediaType) {
+      runAdGate(() => openModal(id, mediaType));
+    }
+
+    function gateThenOpenTrailer(id, mediaType, title, preloadedVideos = null) {
+      runAdGate(() => openTrailerPlayer(id, mediaType, title, preloadedVideos));
+    }
 
     function initCarousel(root) {
       const track = root.querySelector(".ncarousel-track");
@@ -2163,7 +2151,8 @@
       document.getElementById("heroOverview").textContent = item.overview || "No overview available.";
       heroSection.style.display = "flex";
 
-      document.getElementById("heroTrailerBtn").onclick = () => openTrailerPlayer(item.id, mediaType, title);
+      // Hero Trailer also gated
+      document.getElementById("heroTrailerBtn").onclick = () => gateThenOpenTrailer(item.id, mediaType, title);
       document.getElementById("heroDetailsBtn").onclick = () => gateThenOpenModal(item.id, mediaType);
       document.getElementById("heroWatchlistBtn").onclick = () => toggleWatchlist(item);
       updateHeroWatchlistBtn();
@@ -2239,26 +2228,18 @@
           bookmarkBtn.textContent = nowSaved ? "★" : "☆";
         });
 
+        // Trailer button -> ad gate -> trailer
         card.querySelector(".card-trailer-btn").addEventListener("click", (e) => {
           e.stopPropagation();
-          openTrailerPlayer(item.id, mediaType, title);
+          gateThenOpenTrailer(item.id, mediaType, title);
         });
 
-        // Card click -> pre-roll ad gate -> detail modal
+        // Card click -> ad gate -> detail modal
         card.addEventListener("click", () => gateThenOpenModal(item.id, mediaType));
         fragment.appendChild(card);
       });
 
       gridEl.appendChild(fragment);
-    }
-
-    /* ============================================================
-       GATE HELPER: show ad first, then open the detail modal
-       ============================================================ */
-    function gateThenOpenModal(id, mediaType) {
-      runAdGate(() => {
-        openModal(id, mediaType);
-      });
     }
 
     function getEmbedUrl(video) {
@@ -2500,10 +2481,11 @@
           });
         });
 
+        // Modal Trailer button -> ad gate -> trailer
         const playBtn = document.getElementById("modalPlayTrailerBtn");
         if (playBtn) {
           playBtn.addEventListener("click", () => {
-            openTrailerPlayer(details.id, mediaType, title, playableVideos);
+            gateThenOpenTrailer(details.id, mediaType, title, playableVideos);
           });
         }
 
